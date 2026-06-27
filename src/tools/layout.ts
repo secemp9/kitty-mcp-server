@@ -210,11 +210,16 @@ export class LayoutTools {
       throw new ValidationError('At least one layout must be specified', 'layouts');
     }
 
-    // Validate each layout name
-    const validatedLayouts: string[] = [];
+    // Validate each layout name and expand "all"/"*" to all known layouts
+    let validatedLayouts: string[] = [];
     for (let i = 0; i < layoutList.length; i++) {
       const name = String(layoutList[i]).trim();
       if (name.length === 0) continue;
+
+      if (name === 'all' || name === '*') {
+        validatedLayouts = [...VALID_LAYOUTS];
+        break;
+      }
 
       const result = validateLayoutName(name);
       if (!result.valid) {

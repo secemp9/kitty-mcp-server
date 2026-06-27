@@ -75,15 +75,17 @@ class KittyMCPServer {
             'Returns the full hierarchy: OS-window[] -> tab[] -> window[], ' +
             'including window IDs, titles, PIDs, cwds, foreground processes, ' +
             'and layout info. Use --match / --match-tab to filter. Results ' +
-            'are cached for 3 seconds.',
+            'are cached for 3 seconds.' +
+            ' Always call this first to discover window IDs — all other kitty tools reference windows by their numeric ID from this output. The returned JSON tree shows the full hierarchy: OS windows > tabs > windows, with each window\'s id, title, pid, cwd, and command.',
           inputSchema: {
             type: 'object' as const,
             properties: {
               match: {
                 type: 'string',
                 description:
-                  'Window match expression to filter windows (e.g. "title:my_term", "id:42"). ' +
-                  'Uses kitty match syntax.',
+                  'Window match expression to filter windows (e.g., "id:42", "title:vim"). ' +
+                  'Uses kitty match syntax. Note: "title:" matches the WINDOW title (set by the running program), NOT the tab title. ' +
+                  'Use "id:N" from kitty_ls to target windows in tabs created with tab_title.',
               },
               match_tab: {
                 type: 'string',
@@ -111,13 +113,16 @@ class KittyMCPServer {
             'extent modes: "screen" (visible content), "all" (screen + scrollback), ' +
             '"selection" (selected text), "last_cmd_output" (output of most recent ' +
             'command), and more. When extent is "all", output is truncated to ' +
-            'max_lines (keeping most recent lines) to prevent overwhelming context.',
+            'max_lines (keeping most recent lines) to prevent overwhelming context.' +
+            ' When a TUI app (zellij, tmux, vim, htop) is running in the window,' +
+            ' extent=all returns only the current rendered frame — the TUI manages' +
+            ' its own scrollback internally. Use the TUI\'s own tools to access its scrollback.',
           inputSchema: {
             type: 'object' as const,
             properties: {
               match: {
                 type: 'string',
-                description: 'Window match expression (e.g. "title:my_term").',
+                description: 'Window match expression (e.g., "id:3", "title:vim"). Note: "title:" matches the WINDOW title (set by the running program), NOT the tab title. Use "id:N" from kitty_ls to target windows in tabs created with tab_title.',
               },
               extent: {
                 type: 'string',
@@ -178,7 +183,7 @@ class KittyMCPServer {
             properties: {
               match: {
                 type: 'string',
-                description: 'Window match expression.',
+                description: 'Window match expression (e.g., "id:3", "title:vim"). Note: "title:" matches the WINDOW title (set by the running program), NOT the tab title. Use "id:N" from kitty_ls to target windows in tabs created with tab_title.',
               },
               configured: {
                 type: 'boolean',
@@ -232,7 +237,11 @@ class KittyMCPServer {
             'Launch a new process in a kitty window, tab, or OS window. This is the ' +
             'primary window creation tool. Returns the ID of the newly created window. ' +
             'If no command is specified, the default shell is launched. Supports many ' +
-            'launch options including window type, location, environment, and stdin source.',
+            'launch options including window type, location, environment, and stdin source. ' +
+            'Note: tab_title sets the TAB title, but the new window inside will have its own title ' +
+            '(set by the running program, e.g. the shell). To target the window later, use its ' +
+            'numeric ID from kitty_ls, not match title:.' +
+            ' Workflow tip: use type=tab to create isolated environments for different tasks. The returned window ID is how you target this window in subsequent calls (kitty_send_text, kitty_get_text, etc.).',
           inputSchema: {
             type: 'object' as const,
             properties: {
@@ -348,7 +357,7 @@ class KittyMCPServer {
             properties: {
               match: {
                 type: 'string',
-                description: 'Window match expression for windows to close.',
+                description: 'Window match expression for windows to close (e.g., "id:3", "title:vim"). Note: "title:" matches the WINDOW title (set by the running program), NOT the tab title. Use "id:N" from kitty_ls to target windows in tabs created with tab_title.',
               },
               self: {
                 type: 'boolean',
@@ -371,7 +380,7 @@ class KittyMCPServer {
             properties: {
               match: {
                 type: 'string',
-                description: 'Window match expression for the window to focus.',
+                description: 'Window match expression for the window to focus (e.g., "id:3", "title:vim"). Note: "title:" matches the WINDOW title (set by the running program), NOT the tab title. Use "id:N" from kitty_ls to target windows in tabs created with tab_title.',
               },
               no_response: {
                 type: 'boolean',
@@ -391,7 +400,7 @@ class KittyMCPServer {
             properties: {
               match: {
                 type: 'string',
-                description: 'Window match expression.',
+                description: 'Window match expression (e.g., "id:3", "title:vim"). Note: "title:" matches the WINDOW title (set by the running program), NOT the tab title. Use "id:N" from kitty_ls to target windows in tabs created with tab_title.',
               },
               self: {
                 type: 'boolean',
@@ -423,7 +432,7 @@ class KittyMCPServer {
             properties: {
               match: {
                 type: 'string',
-                description: 'Window match expression for windows to detach.',
+                description: 'Window match expression for windows to detach (e.g., "id:3", "title:vim"). Note: "title:" matches the WINDOW title (set by the running program), NOT the tab title. Use "id:N" from kitty_ls to target windows in tabs created with tab_title.',
               },
               target_tab: {
                 type: 'string',
@@ -460,7 +469,7 @@ class KittyMCPServer {
               },
               match: {
                 type: 'string',
-                description: 'Window match expression.',
+                description: 'Window match expression (e.g., "id:3", "title:vim"). Note: "title:" matches the WINDOW title (set by the running program), NOT the tab title. Use "id:N" from kitty_ls to target windows in tabs created with tab_title.',
               },
               temporary: {
                 type: 'boolean',
@@ -616,7 +625,7 @@ class KittyMCPServer {
               },
               match: {
                 type: 'string',
-                description: 'Window match expression.',
+                description: 'Window match expression (e.g., "id:3", "title:vim"). Note: "title:" matches the WINDOW title (set by the running program), NOT the tab title. Use "id:N" from kitty_ls to target windows in tabs created with tab_title.',
               },
               match_tab: {
                 type: 'string',
@@ -667,7 +676,7 @@ class KittyMCPServer {
               },
               match: {
                 type: 'string',
-                description: 'Window match expression.',
+                description: 'Window match expression (e.g., "id:3", "title:vim"). Note: "title:" matches the WINDOW title (set by the running program), NOT the tab title. Use "id:N" from kitty_ls to target windows in tabs created with tab_title.',
               },
               match_tab: {
                 type: 'string',
@@ -708,7 +717,7 @@ class KittyMCPServer {
               },
               match: {
                 type: 'string',
-                description: 'Window match expression.',
+                description: 'Window match expression (e.g., "id:3", "title:vim"). Note: "title:" matches the WINDOW title (set by the running program), NOT the tab title. Use "id:N" from kitty_ls to target windows in tabs created with tab_title.',
               },
             },
             required: ['amount'],
@@ -737,7 +746,7 @@ class KittyMCPServer {
               },
               match: {
                 type: 'string',
-                description: 'Window match expression.',
+                description: 'Window match expression (e.g., "id:3", "title:vim"). Note: "title:" matches the WINDOW title (set by the running program), NOT the tab title. Use "id:N" from kitty_ls to target windows in tabs created with tab_title.',
               },
               match_tab: {
                 type: 'string',
@@ -800,7 +809,7 @@ class KittyMCPServer {
               },
               match: {
                 type: 'string',
-                description: 'Window match expression.',
+                description: 'Window match expression (e.g., "id:3", "title:vim"). Note: "title:" matches the WINDOW title (set by the running program), NOT the tab title. Use "id:N" from kitty_ls to target windows in tabs created with tab_title.',
               },
               match_tab: {
                 type: 'string',
@@ -835,7 +844,7 @@ class KittyMCPServer {
               },
               match: {
                 type: 'string',
-                description: 'Window match expression.',
+                description: 'Window match expression (e.g., "id:3", "title:vim"). Note: "title:" matches the WINDOW title (set by the running program), NOT the tab title. Use "id:N" from kitty_ls to target windows in tabs created with tab_title.',
               },
               match_tab: {
                 type: 'string',
@@ -871,7 +880,7 @@ class KittyMCPServer {
               },
               match: {
                 type: 'string',
-                description: 'Window match expression.',
+                description: 'Window match expression (e.g., "id:3", "title:vim"). Note: "title:" matches the WINDOW title (set by the running program), NOT the tab title. Use "id:N" from kitty_ls to target windows in tabs created with tab_title.',
               },
               match_tab: {
                 type: 'string',
@@ -990,7 +999,7 @@ class KittyMCPServer {
               },
               match: {
                 type: 'string',
-                description: 'Window match expression.',
+                description: 'Window match expression (e.g., "id:3", "title:vim"). Note: "title:" matches the WINDOW title (set by the running program), NOT the tab title. Use "id:N" from kitty_ls to target windows in tabs created with tab_title.',
               },
               self: {
                 type: 'boolean',
@@ -1009,7 +1018,7 @@ class KittyMCPServer {
             properties: {
               match: {
                 type: 'string',
-                description: 'Window match expression.',
+                description: 'Window match expression (e.g., "id:3", "title:vim"). Note: "title:" matches the WINDOW title (set by the running program), NOT the tab title. Use "id:N" from kitty_ls to target windows in tabs created with tab_title.',
               },
               self: {
                 type: 'boolean',
@@ -1069,7 +1078,7 @@ class KittyMCPServer {
               },
               match: {
                 type: 'string',
-                description: 'Window match expression.',
+                description: 'Window match expression (e.g., "id:3", "title:vim"). Note: "title:" matches the WINDOW title (set by the running program), NOT the tab title. Use "id:N" from kitty_ls to target windows in tabs created with tab_title.',
               },
               self: {
                 type: 'boolean',
@@ -1103,7 +1112,7 @@ class KittyMCPServer {
               },
               match: {
                 type: 'string',
-                description: 'Window match expression.',
+                description: 'Window match expression (e.g., "id:3", "title:vim"). Note: "title:" matches the WINDOW title (set by the running program), NOT the tab title. Use "id:N" from kitty_ls to target windows in tabs created with tab_title.',
               },
             },
             required: ['kitten_name'],
@@ -1155,7 +1164,7 @@ class KittyMCPServer {
               },
               match: {
                 type: 'string',
-                description: 'Window match expression.',
+                description: 'Window match expression (e.g., "id:3", "title:vim"). Note: "title:" matches the WINDOW title (set by the running program), NOT the tab title. Use "id:N" from kitty_ls to target windows in tabs created with tab_title.',
               },
             },
           },
@@ -1196,7 +1205,7 @@ class KittyMCPServer {
               },
               match: {
                 type: 'string',
-                description: 'Window match expression.',
+                description: 'Window match expression (e.g., "id:3", "title:vim"). Note: "title:" matches the WINDOW title (set by the running program), NOT the tab title. Use "id:N" from kitty_ls to target windows in tabs created with tab_title.',
               },
               self: {
                 type: 'boolean',
@@ -1242,7 +1251,7 @@ class KittyMCPServer {
               },
               match: {
                 type: 'string',
-                description: 'Window match expression.',
+                description: 'Window match expression (e.g., "id:3", "title:vim"). Note: "title:" matches the WINDOW title (set by the running program), NOT the tab title. Use "id:N" from kitty_ls to target windows in tabs created with tab_title.',
               },
               self: {
                 type: 'boolean',
@@ -1262,13 +1271,16 @@ class KittyMCPServer {
             'with pagination. Solves the problem of scrollback buffers too large ' +
             'to return in a single response. First call dumps and returns a page; ' +
             'follow-up calls with file_path paginate through the dump without ' +
-            're-fetching from kitty.',
+            're-fetching from kitty.' +
+            ' When a TUI app is running, the kitty-level scrollback is typically' +
+            ' empty since the TUI redraws the full screen. Use the TUI\'s own' +
+            ' scrollback tools (e.g., zellij_dump_screen --full) for internal scrollback.',
           inputSchema: {
             type: 'object' as const,
             properties: {
               match: {
                 type: 'string',
-                description: 'Window match expression (e.g. "title:my_term").',
+                description: 'Window match expression (e.g., "id:3", "title:vim"). Note: "title:" matches the WINDOW title (set by the running program), NOT the tab title. Use "id:N" from kitty_ls to target windows in tabs created with tab_title.',
               },
               extent: {
                 type: 'string',

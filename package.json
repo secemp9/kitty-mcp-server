@@ -1,0 +1,25 @@
+{
+  "name": "kitty-mcp-server",
+  "version": "1.0.0",
+  "description": "MCP server for kitty terminal remote control",
+  "main": "dist/index.js",
+  "type": "module",
+  "bin": {
+    "kitty-mcp-server": "dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "dev": "tsc --watch"
+  },
+  "keywords": ["mcp", "kitty", "terminal", "remote-control"],
+  "author": "Jordan",
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "typescript": "^5.0.0"
+  }
+}
